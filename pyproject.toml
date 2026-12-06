@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gamayun-ontology"
-version = "0.1.2"
+version = "0.1.3"
 description = "Task-to-code search over an ontology built WITHOUT an LLM from a task tracker and git history, or from a folder of documents and code: every triple is a significance test with its numbers attached."
 requires-python = ">=3.10"
 license = "MIT"
