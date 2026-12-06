@@ -12,7 +12,7 @@
   gamayun compass "FOP logs flood the PDF report" --project sonar --repo ./sonarqube   # where to start
   gamayun health --project sonar [--by month] [--unit server/sonar-web] [--units]     # the evolution square
   gamayun list
-  gamayun ui     [--host 127.0.0.1] [--port 8095]
+  gamayun ui     [--bind 127.0.0.1] [--port 8095]
 """
 import argparse
 import json
@@ -89,7 +89,8 @@ def main(argv=None):
     hl.add_argument("--json", action="store_true")
     sub.add_parser("list", help="projects: registered ones, those under the current folder, home ones")
     u = sub.add_parser("ui", help="web UI over every project this machine knows (and those under the current folder)")
-    u.add_argument("--host", default="127.0.0.1")
+    u.add_argument("--bind", dest="bind", default=None, metavar="ADDR",
+                   help="where to listen: 127.0.0.1 = this computer only (default), 0.0.0.0 = the network; else \"bind\" in ~/.gamayun/config.json")
     u.add_argument("--port", type=int, default=8095)
     a = p.parse_args(argv)
 
@@ -195,7 +196,7 @@ def main(argv=None):
                                                       if pr["where"] == "home" else ""))
     elif a.cmd == "ui":
         from .server import serve
-        serve(a.host, a.port, start=os.getcwd())
+        serve(a.bind, a.port, start=os.getcwd())
 
 
 def default_repo(project):

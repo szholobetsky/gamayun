@@ -11,6 +11,12 @@ from collections import defaultdict
 TEST_SIZE = 200
 
 
+def hidden(path):
+    """A path with a part starting with a dot (.github/workflows/x.yml, .pre-commit-config.yaml):
+    left out by every tool of the pantheon — a dot means "not the project's content"."""
+    return any(p.startswith(".") and p not in (".", "..") for p in str(path).replace("\\", "/").split("/"))
+
+
 def _text(v):
     if v is None:
         return ""
@@ -75,7 +81,7 @@ def load(db_path):
     for name, path in con.execute(
             f"SELECT TASK_NAME, PATH FROM {commit_t} WHERE TASK_NAME IS NOT NULL AND TASK_NAME <> ''"):
         p = _text(path).replace("\\", "/").strip()
-        if p:
+        if p and not hidden(p):
             files[name].add(p)
     row = con.execute(f"SELECT SHA FROM {commit_t} ORDER BY CMT_DATE DESC LIMIT 1").fetchone()
     con.close()

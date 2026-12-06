@@ -75,14 +75,15 @@ def list_files(root):
         files = [p for p in out.decode("utf-8", "replace").split("\0") if p]
         if files:
             return sorted(p.replace("\\", "/") for p in files
-                          if not any(part in SKIP_DIRS for part in p.split("/")[:-1]))
+                          if not any(part in SKIP_DIRS or part.startswith(".") for part in p.split("/")))
     except (OSError, subprocess.CalledProcessError):
         pass
     files = []
     for d, sub, names in os.walk(root):
         sub[:] = sorted(s for s in sub if s not in SKIP_DIRS and not s.startswith("."))
         for n in names:
-            files.append(os.path.relpath(os.path.join(d, n), root).replace("\\", "/"))
+            if not n.startswith("."):          # no dot path in any tool
+                files.append(os.path.relpath(os.path.join(d, n), root).replace("\\", "/"))
     return sorted(files)
 
 

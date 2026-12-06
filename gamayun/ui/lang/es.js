@@ -2,7 +2,7 @@ I18N.es = {
   // header
   tagline: 'búsqueda por ontología, sin LLM',
   tab_search: 'Búsqueda', tab_companions: 'Compañeros', tab_health: 'Salud', tab_map: 'Mapa',
-  tab_entity: 'Entidad', tab_projects: 'Proyectos',
+  tab_entity: 'Entidad', tab_projects: 'Proyectos', tab_export: 'Exportar',
   project_title: 'Proyecto: cada pestaña trabaja solo con la ontología de este proyecto',
   theme_title: 'Tema — los mismos temas que vyrii y alkonost',
   lang_title: 'Idioma',

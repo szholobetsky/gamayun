@@ -19,9 +19,11 @@ import traceback
 import uuid
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 from . import pipeline, store
+from . import transfer
+from .netguard import Guard
 from .onto import Onto
 
 UI_DIR = Path(__file__).parent / "ui"
@@ -103,6 +105,7 @@ def _start_job(kind, project, fn):
 
 def create_app():
     app = Flask(__name__, static_folder=None)
+    Guard("gamayun", store.home).install(app)       # password + network warning
 
     @app.errorhandler(ValueError)
     @app.errorhandler(FileNotFoundError)
@@ -285,6 +288,56 @@ def create_app():
                          lambda log: pipeline.evaluate_project(project, log, with_test=test))
         return jsonify({"job": jid})
 
+    # ── Export tab (transfer.py): a project as a zip, a zip back as a new project ──
+    def _project_folder(name):
+        for p in store.list_projects(start=_start):
+            if p["project"] == name:
+                return Path(p["dir"])
+        raise FileNotFoundError(f"no gamayun project '{name}'")
+
+    @app.get("/api/download")
+    def download():
+        name = store.check_name(request.args.get("project", ""))
+        d = _project_folder(name)
+        buf = transfer.zip_folder(d, name)
+        return send_file(buf, as_attachment=True, download_name=f"{name}.gamayun.zip", mimetype="application/zip")
+
+    def _targets():
+        out = []
+        if _start and not store.central():
+            out.append({"value": "start", "label": f"{_start}{os.sep}{store.LOCAL}{os.sep}<name>"})
+        out.append({"value": "home", "label": f"{store.home()}{os.sep}<name>"})
+        return out
+
+    def _transfer_list():
+        items = [{"label": p["project"],
+                  "detail": f"{p['stats'].get('tasks', '') and str(p['stats'].get('tasks')) + ' tasks · '}{p['dir']}",
+                  "url": f"/api/download?project={p['project']}"}
+                 for p in store.list_projects(start=_start)]
+        return {"items": items, "targets": _targets()}
+
+    def _transfer_import(data, filename, target, name):
+        top = transfer.top_folder(data)
+        if not top:
+            raise ValueError("the zip should hold one project folder (as Export makes it)")
+        name = store.check_name(transfer.safe_name(name or top, "project name"))
+        if any(p["project"] == name for p in store.list_projects(start=_start)):
+            raise ValueError(f"a project '{name}' already exists here — give the import another name")
+        target = target or _targets()[0]["value"]
+        if target == "start" and _start and not store.central():
+            root = Path(_start)                            # <start>/.gamayun/<name>, beside the others
+            dest = root / store.LOCAL / name
+        elif target == "home":
+            root, dest = None, store.home() / name
+        else:
+            raise ValueError(f"unknown target: {target}")
+        transfer.unpack(data, dest, strip_top=top, require=("triples.txt",))
+        if root is not None:
+            store.register(name, dest, root)
+        return {"path": str(dest), "project": name}
+
+    transfer.install(app, "gamayun", _transfer_list, _transfer_import)
+
     @app.get("/api/jobs/<jid>")
     def job(jid):
         j = _jobs.get(jid)
@@ -295,13 +348,17 @@ def create_app():
     return app
 
 
-def serve(host="127.0.0.1", port=8095, start=None):
+def serve(host=None, port=8095, start=None):
+    """host: --bind; None = "bind" in ~/.gamayun/config.json, else 127.0.0.1."""
     global _start
     _start = start
+    host = Guard("gamayun", store.home).bind(host)
     app = create_app()
+    app.config["NETGUARD_BIND"] = host
     n = len(store.list_projects(start=start))
     print(f"gamayun UI: http://{host}:{port}/   ({n} project(s): registered in {store.home()}"
           + (f", and under {start})" if start else ")"))
+    Guard("gamayun", store.home).startup_note(host, port)
     try:
         from waitress import serve as _serve
         _serve(app, host=host, port=port, threads=8)

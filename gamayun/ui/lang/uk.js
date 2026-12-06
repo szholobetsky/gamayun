@@ -2,7 +2,7 @@ I18N.uk = {
   // header
   tagline: 'пошук за онтологією, без LLM',
   tab_search: 'Пошук', tab_companions: 'Супутники', tab_health: 'Здоров\'я', tab_map: 'Карта',
-  tab_entity: 'Сутність', tab_projects: 'Проєкти',
+  tab_entity: 'Сутність', tab_projects: 'Проєкти', tab_export: 'Експорт',
   project_title: 'Проєкт: кожна вкладка працює лише з онтологією цього проєкту',
   theme_title: 'Тема — ті самі теми, що у вирію та алконоста',
   lang_title: 'Мова',

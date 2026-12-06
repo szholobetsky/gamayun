@@ -2,7 +2,7 @@ I18N.de = {
   // header
   tagline: 'Ontologie-Suche, ohne LLM',
   tab_search: 'Suche', tab_companions: 'Begleiter', tab_health: 'Gesundheit', tab_map: 'Karte',
-  tab_entity: 'Entität', tab_projects: 'Projekte',
+  tab_entity: 'Entität', tab_projects: 'Projekte', tab_export: 'Export',
   project_title: 'Projekt: jeder Reiter arbeitet nur mit der Ontologie dieses Projekts',
   theme_title: 'Design — dieselben Designs wie in vyrii und alkonost',
   lang_title: 'Sprache',

@@ -2,7 +2,7 @@ I18N.en = {
   // header
   tagline: 'ontology search, no LLM',
   tab_search: 'Search', tab_companions: 'Companions', tab_health: 'Health', tab_map: 'Map',
-  tab_entity: 'Entity', tab_projects: 'Projects',
+  tab_entity: 'Entity', tab_projects: 'Projects', tab_export: 'Export',
   project_title: "Project: every tab works on this project's ontology only",
   theme_title: 'Theme — the same themes as vyrii and alkonost',
   lang_title: 'Language',

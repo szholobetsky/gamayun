@@ -55,6 +55,18 @@ The package is called `gamayun-ontology`. The command and the Python module are 
 It needs Python 3.10+ and brings numpy, scipy, Flask, waitress and
 **[mokosh](https://pypi.org/project/mokosh/)**, the tool that collects the task history.
 
+On an Android phone (Termux), install numpy and scipy from Termux's own packages first: they are
+compiled for ARM there, while pip would try to build them from source (a long build that needs
+compilers and often fails). pip then sees them installed and does not touch them:
+
+```bash
+pkg update && pkg install python python-numpy python-scipy
+pip install gamayun-ontology
+```
+
+In a virtual environment, create it with `python -m venv --system-site-packages`, or it will not
+see the packages from `pkg`.
+
 ---
 
 ## Quick start
@@ -87,6 +99,36 @@ gamayun show   ident:final_period --project docs     # where it is defined and u
 
 ---
 
+## Open it to the network
+
+By default `gamayun ui` listens on `127.0.0.1`: only this computer can open http://127.0.0.1:8095/.
+To let other devices open it (a phone, a teammate's laptop):
+
+```bash
+gamayun ui --bind 0.0.0.0
+```
+
+or once for every start, by hand in `~/.gamayun/config.json`:
+
+```json
+{"bind": "0.0.0.0"}
+```
+
+`--bind` wins over the file. No page can write `bind` — only a person editing the file. Then open
+`http://<this machine's IP>:8095/` on the other device. With no password every page warns where
+it is visible: set one with the lock button in the corner (HTTP Basic auth, kept in the same file
+as `auth_user` / `auth_pass`), or mark the network as private there.
+
+Whatever the address, requests are checked:
+
+- a `Host` that is not this machine gets 421 (the guard against DNS rebinding). An IP, `localhost`,
+  a name without a dot (`minipc`), `.local` / `.lan` and this computer's own name pass; a name of
+  yours with dots (a domain behind a proxy) goes into `"allowed_hosts": ["tools.example.org"]` in
+  the same file;
+- a browser request from another site gets 403; curl and the other tools pass.
+
+`--host` is never where a pantheon tool listens: where a tool has `--host`, it is the Ollama address.
+
 ## Commands
 
 | Command | What it does |
@@ -100,7 +142,7 @@ gamayun show   ident:final_period --project docs     # where it is defined and u
 | `gamayun health --project P` | The evolution square, `--by month\|quarter\|year`, `--units`, `--unit PATH`, `--file PATH` |
 | `gamayun eval --project P` | Tune the ranking on your history and report its quality |
 | `gamayun list` | Every project on this machine |
-| `gamayun ui [--port 8095] [--host 0.0.0.0]` | The web UI |
+| `gamayun ui [--port 8095] [--bind 0.0.0.0]` | The web UI: 127.0.0.1 unless `--bind` or `"bind"` in `~/.gamayun/config.json` |
 
 `search`, `compass` and `companions` take `--json` for scripts and agents, and `--k N` to set how
 many results to return.
@@ -298,7 +340,7 @@ Questions, bug reports and suggestions go to its
 
 ## Part of the SIMARGL toolkit
 
-gamayun is one of ten tools that together form an **intellectual development support system**:
+gamayun is one of thirteen tools that together form an **intellectual development support system**:
 
 | Tool | Role |
 |---|---|
@@ -307,11 +349,14 @@ gamayun is one of ten tools that together form an **intellectual development sup
 | **[1bcoder](https://github.com/szholobetsky/1bcoder)** | AI coding assistant for small local models — surgical context management, agents, parallel inference, proc scripts |
 | **[yasna](https://github.com/szholobetsky/yasna)** | Session memory — indexes conversations from all AI agents so you can find what was discussed, when, and where |
 | **[radogast](https://github.com/szholobetsky/radogast)** | Context drift monitor — measures how far an AI agent's conversation has drifted from the original task |
-| **[vyrii](https://github.com/szholobetsky/vyrii)** | Local AI web UI — chat, translate, web research, RAG and file management in the browser (Flask; Gradio optional); powered by Ollama or any OpenAI-compatible backend |
+| **[vyrii](https://github.com/szholobetsky/vyrii)** | Local AI web UI — chat, translate, web research, RAG and file management in the browser (Flask); powered by Ollama or any OpenAI-compatible backend |
 | **[syryn](https://github.com/szholobetsky/syryn)** | Bluetooth identity beacon for headless devices — the device's IP is its Bluetooth name; hostname, mDNS and network interfaces on request |
 | **[alkonost](https://github.com/szholobetsky/alkonost)** | Browser cockpit for 1bcoder's flows — the `deepagent_*` spec pipeline (plan tree → specs → task board) and the glossary (build, browse, search), tuned for small local models |
 | **[gamayun](https://github.com/szholobetsky/gamayun)** | Statistical ontology without an LLM — builds triples of terms, identifiers, files and modules from task history or a folder of documents and code; every triple carries its significance test |
 | **[mokosh](https://github.com/szholobetsky/mokosh)** | Dataset gathering — commits of a git repository and the tasks of its tracker (Jira, GitHub, GitLab, YouTrack) in one SQLite database that the other tools read |
+| **[magura](https://github.com/szholobetsky/magura)** | The image of a term across the code, without a build — glossary term → code names → files; triangulation of simargl, gamayun, svitovyd, the glossary and boyan with each source's singles; a field traced through the layers |
+| **[boyan](https://github.com/szholobetsky/boyan)** | The project's own vocabulary — the names a project uses for its parts, learned from its files and task history without an LLM, and a translator (word2vec on the project) from anyone's words to those names and their files; magura's fifth, independent source |
+| **[khors](https://github.com/szholobetsky/khors)** | Markdown document editor inside vyrii and alkonost — write beside the chat, a small local model rewrites the selection or writes at the cursor (shown as a diff to accept), Save as md / ODT / ODP in a theme with formulas and diagrams as LibreOffice objects |
 
 - **simargl** finds the code related to a task by vector search over the task history (embeddings).
 - **svitovyd** answers: *how is the code structured and what depends on what?*
@@ -323,6 +368,9 @@ gamayun is one of ten tools that together form an **intellectual development sup
 - **alkonost** answers: *how do I turn one task description into a reviewed, working plan — and see the project's glossary — without a big model or a big context window?*
 - **gamayun** finds the code related to a task through an ontology of significant links between words, files and modules (no LLM).
 - **mokosh** prepares the initial dataset from version control and the issue tracker.
+- **magura** answers: *where does this business term live in the code, and which files do all the tools point to?*
+- **boyan** answers: *what does this project call the thing I am describing, and where does it live?*
+- **khors** answers: *how do I turn a chat, a plan or my notes into a document I can hand over — a text or slides — with a small model's help?*
 
 Together they cover the full development loop: understand the codebase, find relevant history, work with AI locally, remember what was decided, and verify the context stays on target.
 

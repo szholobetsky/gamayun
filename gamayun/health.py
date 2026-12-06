@@ -27,7 +27,7 @@ import sqlite3
 from collections import Counter, OrderedDict, defaultdict
 from itertools import combinations
 
-from .data import _text, tables
+from .data import _text, hidden, tables
 
 MAX_FILES = 30
 ZONES = ("evolution", "maintenance", "disruption", "stagnation")
@@ -43,7 +43,7 @@ def load_history(db_path):
         d, p = _text(date), _text(path).replace("\\", "/").strip()
         if d and (name not in first or d < first[name]):
             first[name] = d
-        if p:
+        if p and not hidden(p):
             files[name].add(p)
     con.close()
     return sorted(((first[n], n, frozenset(fs)) for n, fs in files.items() if n in first), key=lambda x: (x[0], x[1]))
